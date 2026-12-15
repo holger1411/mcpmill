@@ -118,8 +118,9 @@ agents load Agent Skills too; look up the folder in your agent's documentation.
 ### Starting it
 
 Most agents pick the skill on their own when you ask for an MCP server. You can always
-name it: `/mcpmill` in Claude Code, `$mcpmill` in Codex, the `/` menu in Cursor. Codex CLI
-lists skills by name only unless you change that, so naming it there is the reliable way.
+name it: `/mcpmill` in Claude Code (`/mcpmill:mcpmill` when installed as a plugin),
+`$mcpmill` in Codex, the `/` menu in Cursor. Codex CLI lists skills by name only unless
+you change that, so naming it there is the reliable way.
 
 ### Tested with
 
