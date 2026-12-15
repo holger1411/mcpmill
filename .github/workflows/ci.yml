@@ -1,0 +1,22 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Lint the scripts
+        working-directory: skills/mcpmill/scripts
+        run: |
+          uvx ruff check --isolated --select E,F,I,B --line-length 120 .
+          uvx ruff format --isolated --line-length 120 --check .
+      - name: Smoke test (no service, no credentials)
+        run: tests/smoke.sh

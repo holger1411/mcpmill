@@ -1,0 +1,38 @@
+# Single source of truth for what this server may call. The server loads this file at
+# start; a call that is not described here cannot be made.
+# Format reference: the MCPMill skill, references/operations-spec.md
+mcpmill: 1
+service: __SERVICE__
+base_url: https://api.example.com
+
+auth:
+  pattern: api_key
+  api_key:
+    in: header
+    name: X-Api-Key
+    env: __ENV_PREFIX___API_KEY
+
+limits:
+  min_interval_seconds: 1.0
+  max_response_bytes: 2000000
+  timeout_seconds: 30
+
+operations:
+  example_list_items:
+    summary: Placeholder. Replace with the first real operation.
+    kind: read
+    request:
+      method: GET
+      path: /items
+    response:
+      status: 200
+      schema:
+        type: array
+        items:
+          type: object
+    evidence:
+      level: documented
+      source: official_docs
+      date: "__TODAY__"
+
+tools: {}

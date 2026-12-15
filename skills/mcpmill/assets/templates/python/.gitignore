@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# Never commit credentials, sessions or raw traffic.
+.env
+.env.*
+!.env.example
+*.har
+captures/
+*session*.json
+permissions.yaml

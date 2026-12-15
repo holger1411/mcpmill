@@ -1,0 +1,17 @@
+{
+  "name": "mcpmill",
+  "version": "0.1.0",
+  "description": "Build and maintain MCP servers for the APIs you have access to, from the project's own tested API documentation.",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "api",
+    "agent-skill"
+  ],
+  "author": {
+    "name": "holger1411"
+  },
+  "homepage": "https://github.com/holger1411/mcpmill",
+  "repository": "https://github.com/holger1411/mcpmill"
+}

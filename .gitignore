@@ -1,0 +1,21 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.ruff_cache/
+.pytest_cache/
+
+# This repository is the skill only. Nothing from using it belongs here: no fleet folder,
+# no generated project, no credentials. The scripts refuse such paths; these lines are the
+# second net.
+.env
+.env.*
+*.har
+captures/
+session*.json
+permissions.yaml
+registry.yaml
+queue.md
+verification.json
+mill.yaml
+!skills/mcpmill/assets/templates/**/mill.yaml

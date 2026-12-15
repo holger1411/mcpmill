@@ -1,0 +1,5 @@
+# Optional metadata for Codex and the ChatGPT desktop app. Other agents ignore this file.
+interface:
+  display_name: "MCPMill"
+  short_description: "Build, audit and review MCP servers for APIs you have access to"
+  default_prompt: "Use $mcpmill to build an MCP server for the service I name, or to audit or review the MCP servers I already have."

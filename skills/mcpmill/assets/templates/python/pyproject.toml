@@ -1,0 +1,46 @@
+[project]
+name = "__SERVICE__-mcp"
+version = "0.1.0"
+description = "Unofficial MCP server for __DISPLAY__. Personal use; not affiliated with the vendor."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=2.3,<3",
+    "httpx>=0.27",
+    "pyyaml>=6",
+]
+
+[project.scripts]
+__SERVICE__-mcp = "__PKG__.server:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/__PKG__"]
+
+# The documentation is the runtime allowlist, so it ships inside the package.
+[tool.hatch.build.targets.wheel.force-include]
+"api/operations.yaml" = "__PKG__/_operations.yaml"
+
+[tool.uv]
+# Supply-chain cooldown: ignore package releases younger than a week.
+exclude-newer = "7 days"
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "S", "BLE"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

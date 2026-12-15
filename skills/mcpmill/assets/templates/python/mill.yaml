@@ -1,0 +1,43 @@
+# MCPMill project manifest. Factory metadata only; API facts live in api/operations.yaml.
+mcpmill: 1
+service: __SERVICE__
+display_name: __DISPLAY__
+stack: python
+source_type: __SOURCE_TYPE__
+
+# Who can get at this project: local (this machine only), private (a remote repository with
+# restricted access) or public (anyone can get the code or reach the server). The tier
+# decides how much has to hold before a push; see references/distribution.md in the skill.
+# Raising it is the user's decision (gate 6). Never raise it yourself.
+distribution: local
+
+# Where the knowledge came from. Record the license of any library or doc you learned from.
+sources: []
+
+# Gate 1. Find and read the service's terms, record what they say about this kind of use,
+# quote the passages. `finding` is what the text says, not a legal opinion. The user is told
+# the finding and that the responsibility for this use is theirs (notice_given_at). The
+# build stops only at explicitly_prohibited; accepted_by_user is the user's own go-ahead
+# then. Never set it yourself.
+terms:
+  documents: []          # [{title, url, version}] every document you read
+  reviewed_at: null
+  finding: null          # explicitly_prohibited | explicitly_permitted | not_addressed | unclear
+  finding_notes: ""
+  excerpts: []           # word-for-word passages, each with the document and section
+  notice_given_at: null   # date the responsibility notice was given to the user
+  accepted_by_user: false
+
+# Filled from check_standards.py before each build and audit.
+standards:
+  spec_revision: null
+  sdk: mcp
+  sdk_version: null
+  checked_at: null
+
+server:
+  command: [uv, run, __SERVICE__-mcp]
+probe:
+  command: [uv, run, python, -m, __PKG__.probe]
+
+last_audit: null

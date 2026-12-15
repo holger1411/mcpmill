@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MCPMill mill.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mcpmill",
+    "service",
+    "display_name",
+    "stack",
+    "source_type",
+    "terms",
+    "standards",
+    "server",
+    "probe"
+  ],
+  "properties": {
+    "mcpmill": {
+      "const": 1
+    },
+    "service": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,40}$"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stack": {
+      "enum": [
+        "python",
+        "typescript"
+      ]
+    },
+    "source_type": {
+      "enum": [
+        "official_docs",
+        "unofficial_source",
+        "login_only"
+      ]
+    },
+    "distribution": {
+      "enum": [
+        "local",
+        "private",
+        "public"
+      ],
+      "description": "Who can get at the project. Absent means local. Raised only by the user (gate 6)."
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "official_docs",
+              "unofficial_docs",
+              "library",
+              "traffic",
+              "js_bundle",
+              "human"
+            ]
+          },
+          "ref": {
+            "type": "string"
+          },
+          "license": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retrieved_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "terms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted_by_user"
+      ],
+      "properties": {
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title",
+              "url"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "finding": {
+          "enum": [
+            "explicitly_prohibited",
+            "explicitly_permitted",
+            "not_addressed",
+            "unclear",
+            null
+          ]
+        },
+        "finding_notes": {
+          "type": "string"
+        },
+        "excerpts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notice_given_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Date the user was told the finding and that the responsibility for this use is theirs."
+        },
+        "accepted_by_user": {
+          "type": "boolean",
+          "description": "The user's own explicit go-ahead. Required when the finding is explicitly_prohibited."
+        }
+      }
+    },
+    "standards": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "spec_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sdk": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sdk_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "checked_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "server": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command"
+      ],
+      "properties": {
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "probe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command"
+      ],
+      "properties": {
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "instructions_locale": {
+      "type": "string"
+    },
+    "last_audit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
