@@ -1,3 +1,5 @@
+![MCPMill Skill: a line drawing of a windmill](assets/cover.png)
+
 # MCPMill
 
 An agent skill that builds MCP servers for services that do not offer one, and keeps your
