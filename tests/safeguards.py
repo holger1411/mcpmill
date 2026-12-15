@@ -131,7 +131,15 @@ def git_cases() -> None:
         expect("filter.planted.clean" in report, "the planted content filter is named in the report")
 
 
+def scanner_cases() -> None:
+    reserved = "contact: someone@" + "mail.demo.invalid"
+    ownable = "contact: someone@" + "some-company.io"
+    expect(scan_secrets.kinds_in(reserved) == [], "an address at a reserved domain is not a finding")
+    expect(scan_secrets.kinds_in(ownable) == ["e-mail address"], "an address somebody could own is a finding")
+
+
 graphql_cases()
 git_cases()
+scanner_cases()
 print(f"\n{len(failures)} failure(s)")
 sys.exit(1 if failures else 0)

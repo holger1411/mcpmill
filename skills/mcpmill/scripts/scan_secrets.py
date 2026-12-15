@@ -32,7 +32,11 @@ PATTERNS = {
     "long base64 string": re.compile(r"\b[A-Za-z0-9+/]{40,}={0,2}"),
     "IBAN": re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?\b"),
 }
-ALLOWED_EMAIL = re.compile(r"@(example\.(com|org|net)|users\.noreply\.github\.com)$|^noreply@", re.IGNORECASE)
+# Addresses nobody can own: the documentation domains and the reserved top-level domains.
+ALLOWED_EMAIL = re.compile(
+    r"@(example\.(com|org|net)|[a-z0-9.\-]+\.(invalid|example|test|localhost)|users\.noreply\.github\.com)$|^noreply@",
+    re.IGNORECASE,
+)
 SKIP_NAMES = {"uv.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock"}
 SKIP_DIRS = {".git", ".venv", "node_modules", "__pycache__", "dist", "build", ".ruff_cache", ".pytest_cache"}
 FORBIDDEN_FILES = re.compile(r"(^|/)(\.env(\..*)?|.*\.har|captures?/.*|session([._-][^/]*)?\.json)$")
