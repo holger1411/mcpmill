@@ -1,6 +1,6 @@
 {
   "name": "mcpmill",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Build and maintain MCP servers for the APIs you have access to, from the project's own tested API documentation.",
   "license": "MIT",
   "keywords": [

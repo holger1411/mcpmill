@@ -214,7 +214,12 @@ def published_state(p: Project, tier: int) -> Result:
         return "ok", "no git"
     notes = []
     filters = config_filters(p.root)
-    if filters:
+    if filters is None:
+        notes.append(
+            "uncommitted changes not checked, because the repository's configuration could not be read "
+            "and may define programs that git would run"
+        )
+    elif filters:
         # git status would run these programs; nothing here is worth that.
         notes.append(
             "uncommitted changes not checked, because the repository's own configuration defines "

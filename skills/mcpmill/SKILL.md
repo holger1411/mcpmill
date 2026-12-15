@@ -4,7 +4,7 @@ description: Build and maintain MCP servers for APIs the user has legitimate acc
 license: MIT
 compatibility: Requires uv, Python 3.11+, git, a shell and network access. Works in any agent that supports Agent Skills; developed in Claude Code, checked in GitHub Copilot CLI.
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
 ---
 
 # MCPMill

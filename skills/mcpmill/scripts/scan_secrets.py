@@ -89,17 +89,25 @@ def git_output(root: Path, *args: str) -> str | None:
     return done.stdout.decode("utf-8", errors="replace") if done.returncode == 0 else None
 
 
-def config_filters(root: Path) -> list[str]:
-    """Content filters defined by the repository itself. Git runs them when it compares files
-    with the index (git status, git diff), and no option switches that off, so a caller that
-    finds any must not run those commands."""
-    listing = git_output(root, "config", "--list", "--show-scope", "--name-only") or ""
-    found = set()
+def config_filters(root: Path) -> list[str] | None:
+    """Content filters defined by the repository itself, or None if that could not be found out.
+
+    Git runs such filters when it compares files with the index (git status, git diff), and
+    no option switches that off, so a caller must not run those commands when this returns
+    anything but an empty list. None means the configuration could not be listed (an old git,
+    a broken configuration): unknown is treated like "there may be filters"."""
+    listing = git_output(root, "config", "--list", "--show-scope", "--name-only")
+    if listing is None:
+        return None
+    found, saw_repository_scope = set(), False
     for line in listing.splitlines():
         scope, _, key = line.partition("\t")
-        if scope in ("local", "worktree") and re.fullmatch(r"filter\..+\.(clean|smudge|process)", key):
-            found.add(key)
-    return sorted(found)
+        if scope in ("local", "worktree"):
+            saw_repository_scope = True
+            if re.fullmatch(r"filter\..+\.(clean|smudge|process)", key):
+                found.add(key)
+    # Every repository has settings of its own; a listing without any was not understood.
+    return sorted(found) if saw_repository_scope else None
 
 
 def inside_git(root: Path) -> bool:

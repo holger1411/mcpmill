@@ -131,6 +131,28 @@ def git_cases() -> None:
         expect("filter.planted.clean" in report, "the planted content filter is named in the report")
 
 
+def unknown_configuration_case() -> None:
+    """If the repository's configuration cannot be listed, git status must not run."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve() / "repo"
+        make_repository(root, root.parent / "unused")
+        expect(scan_secrets.config_filters(root) == [], "a plain repository has no content filters")
+        expect(scan_secrets.config_filters(root.parent) is None, "outside a repository the answer is 'unknown'")
+        project = check_tier.Project(root)
+        calls: list[tuple[str, ...]] = []
+        real_filters, real_git = check_tier.config_filters, check_tier.git
+        check_tier.config_filters = lambda _root: None
+        check_tier.git = lambda _root, *args: calls.append(args) or ""
+        try:
+            report = check_tier.published_state(project, 2)[1]
+        finally:
+            check_tier.config_filters, check_tier.git = real_filters, real_git
+        expect(
+            not any(args[0] == "status" for args in calls), "git status is not run when the configuration is unknown"
+        )
+        expect("could not be read" in report, "the report says that the check was not done")
+
+
 def scanner_cases() -> None:
     reserved = "contact: someone@" + "mail.demo.invalid"
     ownable = "contact: someone@" + "some-company.io"
@@ -140,6 +162,7 @@ def scanner_cases() -> None:
 
 graphql_cases()
 git_cases()
+unknown_configuration_case()
 scanner_cases()
 print(f"\n{len(failures)} failure(s)")
 sys.exit(1 if failures else 0)
