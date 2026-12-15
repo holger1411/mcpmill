@@ -34,7 +34,17 @@ import subprocess
 from pathlib import Path
 
 from _lib import load_yaml
-from scan_secrets import SKIP_DIRS, SKIP_NAMES, inside_git, is_credential_file, kinds_in, scan
+from scan_secrets import (
+    SAFE_DIFF,
+    SKIP_DIRS,
+    SKIP_NAMES,
+    config_filters,
+    git_output,
+    inside_git,
+    is_credential_file,
+    kinds_in,
+    scan,
+)
 
 TIERS = ["local", "private", "public"]
 LOCK_FILES = ["uv.lock", "poetry.lock", "requirements.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"]
@@ -48,8 +58,8 @@ Result = tuple[str, str]  # (ok | FAIL | look, detail)
 
 
 def git(root: Path, *args: str) -> str:
-    done = subprocess.run(["git", *args], cwd=root, capture_output=True, check=False)  # noqa: S603, S607
-    return done.stdout.decode("utf-8", errors="replace") if done.returncode == 0 else ""
+    """Read-only git, hardened against what the checked repository's own configuration could start."""
+    return git_output(root, *args) or ""
 
 
 def files_on_disk(root: Path) -> list[str]:
@@ -159,7 +169,7 @@ def history(p: Project, tier: int) -> Result:
     soft: dict[str, int] = {}
     path, commit = None, ""
     for line in git(
-        p.root, "log", "--all", "-p", "--no-color", "--unified=0", "--format=commit %h", "--", "."
+        p.root, "log", "--all", "-p", *SAFE_DIFF, "--no-color", "--unified=0", "--format=commit %h", "--", "."
     ).splitlines():
         if line.startswith("commit "):
             commit = line[7:]
@@ -203,9 +213,18 @@ def published_state(p: Project, tier: int) -> Result:
     if not p.git:
         return "ok", "no git"
     notes = []
-    dirty = len([line for line in git(p.root, "status", "--porcelain", "--", ".").splitlines() if line])
-    if dirty:
-        notes.append(f"{dirty} uncommitted change(s)")
+    filters = config_filters(p.root)
+    if filters:
+        # git status would run these programs; nothing here is worth that.
+        notes.append(
+            "uncommitted changes not checked, because the repository's own configuration defines "
+            f"content filters ({', '.join(filters)}) that git would run; look at them before you use git here"
+        )
+    else:
+        status = git(p.root, "status", "--porcelain", "--ignore-submodules=all", "--", ".")
+        dirty = len([line for line in status.splitlines() if line])
+        if dirty:
+            notes.append(f"{dirty} uncommitted change(s)")
     counts = git(p.root, "rev-list", "--left-right", "--count", "HEAD...@{u}").split()
     if len(counts) == 2 and (counts[0] != "0" or counts[1] != "0"):
         notes.append(f"{counts[0]} ahead of and {counts[1]} behind the remote")

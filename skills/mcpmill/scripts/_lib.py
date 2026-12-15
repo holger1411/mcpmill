@@ -33,6 +33,31 @@ SIDE_EFFECT_HINT = re.compile(
 SAFE_KEY = re.compile(r"^[A-Za-z0-9_.\-]{1,64}$")
 
 
+def graphql_operation_type(document: str) -> str:
+    """The type of the single operation in a GraphQL document: "query" or "mutation".
+
+    Parsed with a real GraphQL parser. A check on how the text starts is fooled by a leading
+    comment, a fragment before the operation or a second operation in the same document, and
+    a mutation that passes as a query would be called without the user's permission. Raises
+    ValueError for anything that is not exactly one query or one mutation. Needs graphql-core;
+    the scripts that call this declare it."""
+    from graphql import FragmentDefinitionNode, GraphQLSyntaxError, OperationDefinitionNode, parse
+
+    try:
+        definitions = parse(document, no_location=True).definitions
+    except GraphQLSyntaxError as err:
+        raise ValueError(f"is not a valid GraphQL document: {err.message}") from err
+    operations = [d for d in definitions if isinstance(d, OperationDefinitionNode)]
+    if any(not isinstance(d, OperationDefinitionNode | FragmentDefinitionNode) for d in definitions):
+        raise ValueError("contains definitions that are neither an operation nor a fragment")
+    if len(operations) != 1:
+        raise ValueError(f"must contain exactly one operation, found {len(operations)}")
+    kind = operations[0].operation.value
+    if kind not in ("query", "mutation"):
+        raise ValueError(f"is a {kind}; only queries and mutations are supported")
+    return kind
+
+
 def fail(message: str, code: int = 2) -> None:
     print(f"error: {message}", file=sys.stderr)
     raise SystemExit(code)

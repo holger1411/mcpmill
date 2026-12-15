@@ -14,6 +14,9 @@ step() { printf '\n== %s\n' "$*"; }
 
 before="$(git -C "$skill" status --porcelain --untracked-files=all 2>/dev/null || true)"
 
+step "safeguards: GraphQL classification and hardened git"
+uv run -q "$(dirname "$0")/safeguards.py"
+
 step "every script answers --help"
 for script in "$skill"/scripts/[!_]*.py; do
   uv run -q "$script" --help >/dev/null

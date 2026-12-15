@@ -22,8 +22,9 @@ cd ../../..
 tests/smoke.sh
 ```
 
-The smoke test creates a project from the template in a temporary folder and runs every
-check that needs no credentials. CI runs the same commands. No test may contact a real
+The smoke test runs the regression tests for the safeguards (`tests/safeguards.py`), then
+creates a project from the template in a temporary folder and runs every check that needs
+no credentials. CI runs the same commands. No test may contact a real
 service.
 
 ## Writing for agents

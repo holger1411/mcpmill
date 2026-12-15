@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pyyaml>=6", "jsonschema>=4.21"]
+# dependencies = ["pyyaml>=6", "jsonschema>=4.21", "graphql-core>=3.2,<4"]
 # ///
 """Validate an MCPMill project's own API documentation and render the endpoint overview.
 
@@ -27,6 +27,7 @@ from _lib import (
     SCHEMA_DIR,
     SIDE_EFFECT_HINT,
     WRITE_CODE_LEVELS,
+    graphql_operation_type,
     load_yaml,
     require_project,
 )
@@ -75,10 +76,16 @@ def check(paths: dict[str, Path], stage: str) -> tuple[list[str], list[str]]:
         if graphql:
             if graphql["operation_type"] == "mutation" and kind == "read":
                 errors.append(f"{op_id}: a GraphQL mutation cannot be kind 'read'")
-            head = graphql["document"].lstrip()
-            declared = "mutation" if head.startswith("mutation") else "query"
-            if declared != graphql["operation_type"]:
-                errors.append(f"{op_id}: graphql.operation_type does not match the document")
+            try:
+                actual = graphql_operation_type(graphql["document"])
+            except ValueError as err:
+                errors.append(f"{op_id}: graphql.document {err}")
+            else:
+                if actual != graphql["operation_type"]:
+                    errors.append(
+                        f"{op_id}: graphql.operation_type says '{graphql['operation_type']}' but the document "
+                        f"is a {actual}"
+                    )
         if kind == "read":
             suspicious = SIDE_EFFECT_HINT.search(request["path"]) is not None
             non_get = request["method"] != "GET" and not (graphql and graphql["operation_type"] == "query")

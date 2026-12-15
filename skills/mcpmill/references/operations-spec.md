@@ -172,6 +172,11 @@ path values are percent-encoded, and a GraphQL call always sends the document st
 with the caller's variables. That is why one GraphQL endpoint needs one operation per
 query or mutation.
 
+A GraphQL `document` holds exactly one operation, a query or a mutation, plus the fragments
+it uses. The validator and the generated server parse the document and go by what it is,
+not by `operation_type`: a document with two operations, a subscription, or a mutation
+under an operation classified `read` is refused before anything is sent.
+
 **Response schemas** use a small JSON Schema subset the verifier understands: `type`
 (a name or a list of names), `properties`, `required`, `items`, `additionalProperties`.
 Inline everything; `$ref`, `oneOf`, `anyOf` and `allOf` are reported as unchecked.

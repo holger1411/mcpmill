@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pyyaml>=6"]
+# dependencies = ["pyyaml>=6", "graphql-core>=3.2,<4"]
 # ///
 """Check every read operation of a project against the live API and record the result.
 
@@ -29,7 +29,15 @@ import re
 import subprocess
 from pathlib import Path
 
-from _lib import SIDE_EFFECT_HINT, child_env, fail, load_yaml, require_project, safe_key
+from _lib import (
+    SIDE_EFFECT_HINT,
+    child_env,
+    fail,
+    graphql_operation_type,
+    load_yaml,
+    require_project,
+    safe_key,
+)
 
 PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 ABORT_KINDS = {"rate_limit", "auth", "challenge"}
@@ -114,6 +122,13 @@ def eligibility(op_id: str, op: dict) -> str | None:
     if probe.get("auto") is False:
         return "skipped_manual"
     graphql = request.get("graphql")
+    if graphql:
+        # Do not trust the declared type: what is sent is the document.
+        try:
+            if graphql_operation_type(graphql["document"]) != "query":
+                return "skipped_graphql_not_a_query"
+        except ValueError:
+            return "skipped_graphql_not_a_query"
     non_get = request["method"] != "GET" and not (graphql and graphql["operation_type"] == "query")
     if (non_get or SIDE_EFFECT_HINT.search(request["path"])) and not op.get("side_effect_reviewed"):
         return "skipped_unreviewed_side_effect"

@@ -15,6 +15,7 @@ Exit code 1 if anything is found.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -55,20 +56,59 @@ def looks_random(text: str) -> bool:
     )
 
 
+# Git reads the configuration of the repository it runs in, and that configuration can name
+# programs for git to start: a file system monitor, hooks, a pager, a signature checker. The
+# folder being checked may be a repository someone else prepared, so these are overridden on
+# every call. Diff and text conversion helpers are switched off where a diff is asked for
+# (SAFE_DIFF), and content filters are handled by the caller (see config_filters).
+SAFE_GIT = [
+    "git",
+    "-c",
+    "core.fsmonitor=false",
+    "-c",
+    "core.hooksPath=/dev/null",
+    "-c",
+    "core.pager=cat",
+    "-c",
+    "log.showSignature=false",
+]
+SAFE_DIFF = ["--no-ext-diff", "--no-textconv"]
+
+
+def git_output(root: Path, *args: str) -> str | None:
+    """Run a read-only git command in `root` and return what it printed, or None if it failed."""
+    env = {k: v for k, v in os.environ.items() if k not in ("GIT_EXTERNAL_DIFF", "GIT_DIR", "GIT_WORK_TREE")}
+    env.update({"GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0", "GIT_PAGER": "cat"})
+    done = subprocess.run(  # noqa: S603
+        [*SAFE_GIT, *args], cwd=root, capture_output=True, check=False, env=env, stdin=subprocess.DEVNULL
+    )
+    return done.stdout.decode("utf-8", errors="replace") if done.returncode == 0 else None
+
+
+def config_filters(root: Path) -> list[str]:
+    """Content filters defined by the repository itself. Git runs them when it compares files
+    with the index (git status, git diff), and no option switches that off, so a caller that
+    finds any must not run those commands."""
+    listing = git_output(root, "config", "--list", "--show-scope", "--name-only") or ""
+    found = set()
+    for line in listing.splitlines():
+        scope, _, key = line.partition("\t")
+        if scope in ("local", "worktree") and re.fullmatch(r"filter\..+\.(clean|smudge|process)", key):
+            found.add(key)
+    return sorted(found)
+
+
 def inside_git(root: Path) -> bool:
     """True for a repository and for a folder inside one (a server kept in a larger repository)."""
-    probe = subprocess.run(  # noqa: S603, S607
-        ["git", "rev-parse", "--is-inside-work-tree"], cwd=root, capture_output=True, text=True, check=False
-    )
-    return probe.returncode == 0 and probe.stdout.strip() == "true"
+    return (git_output(root, "rev-parse", "--is-inside-work-tree") or "").strip() == "true"
 
 
 def candidate_files(root: Path) -> list[Path]:
     if inside_git(root):
-        listing = subprocess.run(  # noqa: S603, S607
-            ["git", "ls-files", "-co", "--exclude-standard"], cwd=root, capture_output=True, text=True, check=True
-        )
-        return [root / line for line in listing.stdout.splitlines() if line]
+        listing = git_output(root, "ls-files", "-co", "--exclude-standard")
+        if listing is None:
+            raise SystemExit("error: git could not list the files of this folder")
+        return [root / line for line in listing.splitlines() if line]
     return [p for p in root.rglob("*") if p.is_file() and not (set(p.relative_to(root).parts) & SKIP_DIRS)]
 
 

@@ -79,7 +79,9 @@ def main() -> None:
 
     fleet.mkdir(parents=True, exist_ok=True)
     target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(template, target)
+    # Caches and environments left behind by tools run inside the template are not part of it.
+    leftovers = shutil.ignore_patterns("__pycache__", ".ruff_cache", ".pytest_cache", ".venv", ".DS_Store")
+    shutil.copytree(template, target, ignore=leftovers)
     # Rename placeholder paths deepest-first, then substitute inside text files.
     for path in sorted(target.rglob("*"), key=lambda p: len(p.parts), reverse=True):
         if "__PKG__" in path.name:

@@ -186,6 +186,31 @@ def test_graphql_document_comes_from_the_documentation():
     assert "query Q" in sent and "mutation" not in sent
 
 
+@pytest.mark.parametrize(
+    "document",
+    [
+        "mutation { wipe }",
+        "# looks harmless\nmutation { wipe }",  # a comment before the keyword
+        "fragment F on Thing { id } mutation { wipe }",  # a fragment before the operation
+        "query A { things { id } } mutation B { wipe }",  # a second operation
+        "subscription { things { id } }",
+        "query { things { id }",  # not valid GraphQL
+    ],
+)
+def test_graphql_read_that_is_not_a_single_query_never_reaches_the_network(document):
+    spec = make_spec()
+    spec.data["operations"]["search"]["request"]["graphql"]["document"] = document
+    spec = Spec(spec.data)
+    recorder = Recorder({"data": {}})
+    client = ApiClient(spec, transport=httpx.MockTransport(recorder), env={})
+    with tool_scope("find"), pytest.raises(GuardError):
+        client.call("search", variables={"t": "x"})
+    with pytest.raises(GuardError):
+        client.execute("search", probe=True)
+    assert recorder.requests == []
+    assert not spec.tool_available("find")
+
+
 def test_sensitive_fields_are_masked_and_not_written_back():
     recorder = Recorder([{"id": 1, "iban": "XX00 1234"}])
     client = make_client(recorder, {"rename_thing"})

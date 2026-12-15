@@ -30,6 +30,7 @@ should not.
 | `skipped_unreviewed_side_effect` | Classified `read` but looks like an action | Review it; see the classification rules |
 | `skipped_js_bundle_only` | Known only from shipped JavaScript | Stays uncalled until observed |
 | `skipped_manual` | `probe.auto: false` | Nothing |
+| `skipped_graphql_not_a_query` | Classified `read`, but its GraphQL document is not exactly one query | Fix the document or reclassify the operation; `validate.py` names the reason |
 | `not_run`, `not_run_request_cap` | The run was aborted, or the request cap was reached | See below |
 
 Exit code 1 means drift or failures; 3 means the run was aborted.

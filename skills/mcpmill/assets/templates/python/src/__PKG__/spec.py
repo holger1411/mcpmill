@@ -21,12 +21,38 @@ class GuardError(Exception):
     """A call was refused before it reached the network."""
 
 
+def graphql_is_single_query(document: str) -> bool:
+    """True only for a document that holds exactly one operation and that operation is a query.
+
+    Uses a real parser: the first word of the text says nothing once a comment, a fragment or
+    a second operation comes before the mutation."""
+    from graphql import FragmentDefinitionNode, GraphQLSyntaxError, OperationDefinitionNode, parse
+
+    try:
+        definitions = parse(document, no_location=True).definitions
+    except GraphQLSyntaxError:
+        return False
+    if any(not isinstance(d, OperationDefinitionNode | FragmentDefinitionNode) for d in definitions):
+        return False
+    operations = [d for d in definitions if isinstance(d, OperationDefinitionNode)]
+    return len(operations) == 1 and operations[0].operation.value == "query"
+
+
 class Spec:
     def __init__(self, data: dict[str, Any], enabled: set[str] | None = None) -> None:
         self.data = data
         self.enabled = set(enabled or ())
         self.operations: dict[str, dict[str, Any]] = data["operations"]
         self.tools: dict[str, dict[str, Any]] = data.get("tools") or {}
+        # A read whose GraphQL document is anything but one query is refused: the document is
+        # what gets sent, so it decides, not the label next to it.
+        self.mislabelled_reads = {
+            op_id
+            for op_id, op in self.operations.items()
+            if op["kind"] == "read"
+            and op["request"].get("graphql")
+            and not graphql_is_single_query(op["request"]["graphql"]["document"])
+        }
 
     @property
     def base_url(self) -> str:
@@ -47,6 +73,8 @@ class Spec:
             return f"'{operation_id}' is not documented in api/operations.yaml"
         if op.get("blocked"):
             return f"'{operation_id}' is permanently blocked ({op['blocked']})"
+        if operation_id in self.mislabelled_reads:
+            return f"'{operation_id}' is documented as a read, but its GraphQL document is not a single query"
         evidence = op["evidence"]
         if evidence["source"] == "js_bundle" and evidence["level"] not in ("verified", "observed"):
             return f"'{operation_id}' is only known from shipped JavaScript and has never been observed"
